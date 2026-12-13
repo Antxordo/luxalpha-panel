@@ -94,6 +94,16 @@
   .lockbox .btn{width:100%;justify-content:center;padding:12px;background:var(--green);color:#042;border:none}
   .err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:8px}
   .hide{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(3,6,12,.72);display:grid;place-items:center;z-index:70;padding:16px}
+  .fbox{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:16px;width:100%;max-width:460px;max-height:88vh;overflow:auto;padding:18px}
+  .fbox h2{margin:0 0 2px;font-size:18px}
+  .fclose{position:absolute;top:14px;right:14px;cursor:pointer;color:var(--mut);font-size:18px;background:none;border:none}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+  .fcell{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:8px 11px}
+  .fcell .fl{color:var(--mut);font-size:11px}
+  .fcell .fv{font-weight:700;font-size:14px;margin-top:2px;word-break:break-word}
+  .fwide{grid-column:1 / -1}
+  .clk{cursor:pointer}
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f1b31;border:1px solid #2a4568;
     color:var(--tx);padding:11px 16px;border-radius:11px;font-size:13.5px;z-index:60;box-shadow:0 10px 30px #0008;max-width:90%}
   @media(max-width:860px){
@@ -187,6 +197,8 @@
   </div>
 </div>
 
+<div class="modal hide" id="ficha"></div>
+
 <script>
 const API = "https://hfznxdsrsleunjrddwir.supabase.co/functions/v1/admin";
 let KEY = localStorage.getItem("lux_admin_key") || "";
@@ -252,6 +264,7 @@ async function act(id, op, dias){
     const p={action:"set", id, op}; if(dias)p.dias=dias;
     const j=await api(p);
     toast(j.ok ? ("✔ "+(j.msg||"hecho")) : ("✘ "+(j.error||"error")));
+    cerrarFicha();
     reload();
   }catch(e){ toast("✘ error de conexión"); }
 }
@@ -316,6 +329,37 @@ function renderFeed(){
 }
 function tipoTxt(t){ t=(t||"").toUpperCase(); return ({ALTA:"Alta",PRUEBA:"Prueba",RENOVACION:"Renovación",SUSPENSION:"Suspensión",REACTIVACION:"Reactivación",BORRADO:"Borrado"})[t]||t; }
 function prodShort(p){ return (p||"").replace("SNIPER-NT","Sniper").replace("-"," "); }
+function money(v,cur){ if(v==null||v==="") return "—"; const n=Number(v); if(isNaN(n)) return "—"; return n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+(cur?" "+esc(cur):""); }
+function openFicha(id){
+  const l=(DATA.licencias||[]).find(x=>x.id===id); if(!l) return;
+  const e=estadoReal(l), d=diasRest(l);
+  const cell=(lab,val)=>`<div class="fcell"><div class="fl">${lab}</div><div class="fv">${val}</div></div>`;
+  const tieneDatos = (l.balance!=null || l.bot_estado!=null || l.equity!=null);
+  const tele = tieneDatos ? (
+     cell("Balance",money(l.balance,l.moneda))+cell("Equity",money(l.equity,l.moneda))+
+     cell("Resultado hoy",money(l.pnl_hoy,l.moneda))+cell("Ops hoy",(l.ops_hoy!=null?l.ops_hoy:"—")+(l.ganadas_hoy!=null?" ("+l.ganadas_hoy+" ganadas)":""))+
+     cell("Resultado total",money(l.pnl_total,l.moneda))+cell("Ops total",l.ops_total!=null?l.ops_total:"—")+
+     cell("Depósitos",money(l.depositos,l.moneda))+cell("Beneficio cuenta",money(l.beneficio,l.moneda))+
+     cell("Estado del bot",esc(l.bot_estado||"—"))+cell("Modo",esc(l.modo||"—"))
+  ) : '<div class="fcell fwide muted">Este bot aún no ha enviado datos de la cuenta (o es de NinjaTrader, que no los manda). Aparecerán tras su próxima consulta.</div>';
+  $("#ficha").innerHTML = `<div class="fbox">
+    <button class="fclose" onclick="cerrarFicha()">✕</button>
+    <h2>${esc(l.cliente||l.cuenta||"—")}</h2>
+    <div class="meta">${estadoPill(e)} · ${esc(prodShort(l.producto))}</div>
+    <div class="fgrid">
+      ${cell("Cuenta",esc(l.cuenta||"—"))}
+      ${cell("Caduca", l.caducidad?fdate(l.caducidad)+(d!=null?" ("+d+"d)":""):"—")}
+      <div class="fcell fwide"><div class="fl">Broker</div><div class="fv" style="font-size:13px">${esc(l.broker||"—")}</div></div>
+      ${cell("Versión",esc(l.version||"—"))}
+      ${cell("Última señal",frel(l.ultima_comprobacion))}
+      ${tele}
+    </div>
+    <div class="acts" style="justify-content:flex-start">${rowActions(l)}</div>
+  </div>`;
+  $("#ficha").classList.remove("hide");
+}
+function cerrarFicha(){ $("#ficha").classList.add("hide"); }
+window.openFicha=openFicha; window.cerrarFicha=cerrarFicha;
 
 function estadoPill(e){
   const map={ACTIVA:["Activa",COL.ACTIVA],PENDIENTE:["Pendiente",COL.PENDIENTE],SUSPENDIDA:["Suspendida",COL.SUSPENDIDA],CADUCADA:["Caducada",COL.CADUCADA]};
@@ -343,7 +387,7 @@ function renderTable(){
   $("#tbody").innerHTML = L.length? L.map(l=>{
     const e=estadoReal(l), d=diasRest(l);
     return `<tr>
-      <td><div class="nm">${esc(l.cliente||"—")}</div><div class="meta">${esc(l.cuenta||"sin cuenta")}</div></td>
+      <td class="clk" onclick="openFicha('${l.id}')"><div class="nm">${esc(l.cliente||"—")}</div><div class="meta">${esc(l.cuenta||"sin cuenta")}</div></td>
       <td>${esc(prodShort(l.producto))}</td>
       <td>${estadoPill(e)}</td>
       <td>${l.caducidad?fdate(l.caducidad)+(d!=null?`<div class="meta">${d} d</div>`:""):'<span class="muted">—</span>'}</td>
@@ -361,13 +405,15 @@ function renderKanban(L){
     const cards=items.map(l=>{
       const e=estadoReal(l), d=diasRest(l);
       return `<div class="kcard"><div style="display:flex;align-items:center;gap:8px">
-        <div class="nm">${esc(l.cliente||l.cuenta||"—")}</div><div class="count">${esc(prodShort(l.producto))}</div></div>
+        <div class="nm clk" onclick="openFicha('${l.id}')">${esc(l.cliente||l.cuenta||"—")}</div><div class="count">${esc(prodShort(l.producto))}</div></div>
         <div class="meta" style="margin:5px 0 9px">${esc(l.cuenta||"sin cuenta")}${l.caducidad?" · caduca "+fdate(l.caducidad)+(d!=null?" ("+d+"d)":""):""}</div>
         ${rowActions(l)}</div>`;
     }).join("");
     return `<div class="kcol"><h4><span class="dot" style="background:${c}"></span>${t}<span class="count">${items.length}</span></h4>${cards||'<div class="empty">—</div>'}</div>`;
   }).join("");
 }
+
+$("#ficha").addEventListener("click", e=>{ if(e.target.id==="ficha") cerrarFicha(); });
 
 /* ---------- TABS ---------- */
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{

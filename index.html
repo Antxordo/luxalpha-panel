@@ -131,10 +131,11 @@
 
   <div id="atencion"></div>
 
-  <div class="sechdr" style="color:var(--mut)">Todos los clientes</div>
+  <div class="sechdr" id="listlbl" style="color:var(--mut)">Todos los clientes</div>
   <div class="card">
     <div class="listhdr">
       <input id="q" placeholder="Buscar cuenta, cliente o producto…" style="flex:1;min-width:180px">
+      <button class="btn sm ghost hide" id="clrfilter" onclick="setListFilter(null)">✕ Ver todos</button>
     </div>
     <div id="list"></div>
   </div>
@@ -233,13 +234,14 @@ function render(){
     if(l.pnl_hoy!=null&&!isNaN(Number(l.pnl_hoy))){ hoy+=Number(l.pnl_hoy); hoyHas=true; }
   });
   const kpi=(n,l,c)=>`<div class="kpi"><div class="bar" style="background:${c}"></div><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const kpiC=(n,l,c,f)=>`<div class="kpi clk" onclick="setListFilter('${f}')"><div class="bar" style="background:${c}"></div><div class="n">${n}</div><div class="l">${l} ›</div></div>`;
   const hoyTxt = hoyHas ? ((hoy>=0?"+":"")+Math.round(hoy).toLocaleString("es-ES")) : "—";
   const hoyCol = hoyHas ? (hoy<0?"var(--red)":"var(--green)") : "var(--tx)";
   $("#kpis").innerHTML =
     kpi(activas,"Activos","var(--green)")+
-    kpi(pend,"Por activar","var(--amber)")+
+    kpiC(pend,"Por activar","var(--amber)","activar")+
     `<div class="kpi"><div class="bar" style="background:${hoyHas&&hoy<0?'var(--red)':'var(--green)'}"></div><div class="n" style="color:${hoyCol}">${hoyTxt}</div><div class="l">Resultado hoy (bots)</div></div>`+
-    kpi(pronto,"Caducan ≤7 días","var(--red)");
+    kpiC(pronto,"Caducan ≤7 días","var(--red)","caducan");
   $("#updated").textContent = "Actualizado "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+" · "+L.length+" clientes";
   renderAtencion(L); renderList();
 }
@@ -251,7 +253,7 @@ function atencionItems(L){
     if(e==="PENDIENTE") items.push({l,kind:"activar",color:"a",desc:"Fichó "+frel(l.ultima_comprobacion)+" · pendiente de activar"});
     else if(e==="SUSPENDIDA") items.push({l,kind:"revisar",color:"r",desc:"Suspendida — toca para revisar"});
     else if(e==="CADUCADA") items.push({l,kind:"activar",color:"r",desc:"Caducada el "+fdate(l.caducidad)});
-    else if(e==="ACTIVA" && sigSeg(l)>86400) items.push({l,kind:"revisar",color:"r",desc:"Sin señal desde hace "+frel(l.ultima_comprobacion)});
+    else if(e==="ACTIVA" && sigSeg(l)>86400) items.push({l,kind:"revisar",color:"r",desc: sigSeg(l)===Infinity ? "Aún no ha dado señal" : "Sin señal desde hace "+frel(l.ultima_comprobacion)});
     else if(e==="ACTIVA" && d!=null && d<=7) items.push({l,kind:"activar",color:"a",desc:"Caduca en "+d+" día"+(d===1?"":"s")});
   });
   return items.sort((a,b)=>(a.color==="r"?0:1)-(b.color==="r"?0:1));
@@ -263,9 +265,12 @@ function renderAtencion(L){
     h+='<div class="sechdr att">⚠ Necesita tu atención ('+items.length+')</div>';
     h+=items.map(it=>{
       const l=it.l;
+      const prueba=(l.producto||"").toUpperCase().includes("PRUEBA");
       const acts = it.kind==="revisar"
         ? `<button class="btn sm" onclick="openFicha('${l.id}')">Ver</button>`
-        : `<button class="btn sm go" onclick="act('${l.id}','activar',90)">90d</button><button class="btn sm" onclick="act('${l.id}','activar',180)">180d</button><button class="btn sm" onclick="act('${l.id}','activar',365)">365d</button>`;
+        : prueba
+          ? `<button class="btn sm go" onclick="act('${l.id}','activar',14)">14 días</button><button class="btn sm" onclick="act('${l.id}','sumar',1)">+1</button>`
+          : `<button class="btn sm go" onclick="act('${l.id}','activar',90)">90d</button><button class="btn sm" onclick="act('${l.id}','activar',180)">180d</button><button class="btn sm" onclick="act('${l.id}','activar',365)">365d</button>`;
       return `<div class="attn ${it.color==='r'?'red':''}">
         <span class="dot" style="background:${it.color==='r'?'var(--red)':'var(--amber)'}"></span>
         <div class="atxt"><div class="an" onclick="openFicha('${l.id}')">${esc(l.cliente||l.cuenta||'—')} · ${esc(prodShort(l.producto))}</div><div class="ad">${esc(it.desc)}</div></div>
@@ -293,11 +298,28 @@ function listRow(l){
       <div class="lmeta">${esc(prodShort(l.producto))} · ${esc(l.cuenta||'sin cuenta')} · señal ${frel(l.ultima_comprobacion)}</div></div>
     ${right}<span class="lchev">›</span></div>`;
 }
+let LISTFILTER=null;
+function matchF(l){
+  if(!LISTFILTER) return true;
+  const e=estadoReal(l), d=diasRest(l);
+  if(LISTFILTER==="activar") return e==="PENDIENTE";
+  if(LISTFILTER==="caducan") return e==="ACTIVA" && d!=null && d<=7;
+  return true;
+}
+function setListFilter(f){
+  LISTFILTER = (LISTFILTER===f) ? null : f;
+  renderList();
+  const el=$("#listlbl"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+window.setListFilter=setListFilter;
 function renderList(){
   const q=($("#q").value||"").toLowerCase();
-  const L=(DATA.licencias||[]).filter(l=>((l.cliente||'')+' '+(l.cuenta||'')+' '+(l.producto||'')).toLowerCase().includes(q))
+  const L=(DATA.licencias||[]).filter(l=>matchF(l) && ((l.cliente||'')+' '+(l.cuenta||'')+' '+(l.producto||'')).toLowerCase().includes(q))
     .sort((a,b)=>String(a.cliente||a.cuenta||'').localeCompare(String(b.cliente||b.cuenta||'')));
-  $("#list").innerHTML = L.length ? L.map(listRow).join("") : '<div class="empty">Sin resultados</div>';
+  $("#list").innerHTML = L.length ? L.map(listRow).join("") : '<div class="empty">'+(LISTFILTER?"Ninguno en esta categoría":"Sin resultados")+'</div>';
+  const lbl={activar:"Por activar",caducan:"Caducan ≤7 días"}[LISTFILTER];
+  $("#listlbl").textContent = lbl ? ("Mostrando: "+lbl) : "Todos los clientes";
+  $("#clrfilter").classList.toggle("hide", !LISTFILTER);
 }
 $("#q").addEventListener("input",renderList);
 
@@ -341,9 +363,13 @@ function estadoPill(e){
 }
 function rowActions(l){
   const e=estadoReal(l);
-  let b=`<button class="btn sm go" onclick="act('${l.id}','activar',90)">90d</button>
-         <button class="btn sm" onclick="act('${l.id}','activar',180)">180d</button>
-         <button class="btn sm" onclick="act('${l.id}','activar',365)">365d</button>`;
+  const prueba=(l.producto||"").toUpperCase().includes("PRUEBA");
+  let b = prueba
+    ? `<button class="btn sm go" onclick="act('${l.id}','activar',14)">14 días</button>
+       <button class="btn sm" onclick="act('${l.id}','sumar',1)">+1</button>`
+    : `<button class="btn sm go" onclick="act('${l.id}','activar',90)">90d</button>
+       <button class="btn sm" onclick="act('${l.id}','activar',180)">180d</button>
+       <button class="btn sm" onclick="act('${l.id}','activar',365)">365d</button>`;
   if(e==="SUSPENDIDA") b=`<button class="btn sm go" onclick="act('${l.id}','reactivar')">Reactivar</button>`+b;
   else b+=`<button class="btn sm" onclick="act('${l.id}','suspender')">Suspender</button>`;
   b+=`<button class="btn sm ghost" onclick="act('${l.id}','borrar')" style="color:var(--red)">✕</button>`;

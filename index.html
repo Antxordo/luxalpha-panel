@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e17">
+<title>LUXAlpha · Centro de mando</title>
+<style>
+  :root{
+    --bg:#0a0e17; --bg2:#0d1322; --card:#121a2b; --card2:#0f1626;
+    --bd:#1e2a41; --bd2:#2a3a57; --tx:#e7eefb; --mut:#8aa0c2; --mut2:#5e7398;
+    --green:#22e5a4; --cyan:#38bdf8; --amber:#fbbf24; --red:#f87171; --purple:#a78bfa; --blue:#60a5fa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#13203a 0%,var(--bg) 55%);
+    color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;padding-bottom:40px}
+  a{color:var(--cyan)}
+  .wrap{max-width:1150px;margin:0 auto;padding:16px}
+  /* ---- top bar ---- */
+  .top{display:flex;align-items:center;gap:12px;padding:14px 4px 18px}
+  .logo{font-weight:800;letter-spacing:.3px;font-size:19px}
+  .logo span{color:var(--green)}
+  .sub{color:var(--mut);font-size:12.5px;margin-top:2px}
+  .grow{flex:1}
+  .btn{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px;
+    padding:9px 13px;font-size:13.5px;cursor:pointer;font-weight:600;transition:.15s}
+  .btn:hover{border-color:#30507e;background:#16213a}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .btn.go{border-color:#1c6}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
+    padding:3px 9px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  /* ---- KPIs ---- */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--bd);
+    border-radius:14px;padding:14px 15px;position:relative;overflow:hidden}
+  .kpi .n{font-size:28px;font-weight:800;letter-spacing:.5px}
+  .kpi .l{color:var(--mut);font-size:12px;margin-top:3px}
+  .kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+  /* ---- cards ---- */
+  .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 12px;font-size:14px;color:#cdd8ec;font-weight:700;letter-spacing:.2px}
+  .seg{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#0c1322;border:1px solid var(--bd)}
+  .seg i{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:11px;font-size:12.5px;color:var(--mut)}
+  .legend b{color:var(--tx)}
+  /* altas chart */
+  .chart{display:flex;align-items:flex-end;gap:5px;height:90px;margin-top:6px}
+  .chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+  .chart .bbar{width:70%;min-height:2px;background:linear-gradient(180deg,var(--cyan),#1d5fa6);border-radius:4px 4px 0 0}
+  .chart .cl{font-size:9px;color:var(--mut2)}
+  /* lists */
+  .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #16203400}
+  .row+.row{border-top:1px solid #182340}
+  .av{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .nm{font-weight:600}
+  .meta{color:var(--mut);font-size:12px}
+  .right{margin-left:auto;text-align:right}
+  .feed .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+  /* tabs */
+  .tabs{display:flex;gap:6px;margin:4px 0 16px;background:#0c1322;border:1px solid var(--bd);
+    border-radius:12px;padding:5px;width:max-content}
+  .tab{padding:8px 15px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--mut);cursor:pointer}
+  .tab.on{background:var(--card);color:var(--tx);box-shadow:0 1px 0 #2a3f63 inset}
+  /* table */
+  table{width:100%;border-collapse:collapse}
+  th{ text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut2);
+    padding:8px 10px;border-bottom:1px solid var(--bd)}
+  td{padding:10px;border-bottom:1px solid #152038;font-size:13.5px;vertical-align:middle}
+  tr:hover td{background:#0e1626}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  input,select{background:#0c1322;border:1px solid var(--bd);color:var(--tx);border-radius:9px;
+    padding:9px 11px;font-size:13.5px;outline:none}
+  input:focus,select:focus{border-color:#30507e}
+  .acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  /* kanban */
+  .kb{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .kcol{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px;min-height:120px}
+  .kcol h4{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:7px}
+  .kcard{background:var(--card);border:1px solid var(--bd);border-radius:11px;padding:11px;margin-bottom:9px}
+  .count{margin-left:auto;background:#0c1322;border:1px solid var(--bd);border-radius:999px;padding:1px 8px;font-size:11px;color:var(--mut)}
+  .muted{color:var(--mut)}
+  .empty{color:var(--mut2);text-align:center;padding:26px;font-size:13px}
+  /* login */
+  .lock{position:fixed;inset:0;background:radial-gradient(900px 500px at 50% 0%,#15233f,#070a12);
+    display:grid;place-items:center;z-index:50;padding:20px}
+  .lockbox{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:28px 26px;width:100%;max-width:360px;text-align:center}
+  .lockbox .logo{font-size:24px;margin-bottom:4px}
+  .lockbox p{color:var(--mut);font-size:13px;margin:6px 0 18px}
+  .lockbox input{width:100%;text-align:center;letter-spacing:1px;margin-bottom:12px;padding:12px}
+  .lockbox .btn{width:100%;justify-content:center;padding:12px;background:var(--green);color:#042;border:none}
+  .err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:8px}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f1b31;border:1px solid #2a4568;
+    color:var(--tx);padding:11px 16px;border-radius:11px;font-size:13.5px;z-index:60;box-shadow:0 10px 30px #0008;max-width:90%}
+  @media(max-width:860px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .kb{grid-template-columns:1fr}
+    .hide-m{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="lock" id="lock">
+  <div class="lockbox">
+    <div class="logo">LUX<span>Alpha</span></div>
+    <div style="font-weight:700;margin-bottom:2px">Centro de mando</div>
+    <p>Introduce tu clave de acceso</p>
+    <input id="k" type="password" placeholder="clave de administrador" autocomplete="off" inputmode="text">
+    <button class="btn" id="enter">Entrar</button>
+    <div class="err" id="lerr"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="wrap hide" id="app">
+  <div class="top">
+    <div>
+      <div class="logo">LUX<span>Alpha</span> · Centro de mando</div>
+      <div class="sub" id="updated">—</div>
+    </div>
+    <div class="grow"></div>
+    <button class="btn ghost sm" id="refresh">↻ Actualizar</button>
+    <button class="btn ghost sm" id="logout">Salir</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs">
+    <div class="tab on" data-t="resumen">Resumen</div>
+    <div class="tab" data-t="lista">Lista</div>
+    <div class="tab" data-t="tablero">Tablero</div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="resumen">
+    <div class="grid">
+      <div class="card">
+        <h3>Por estado</h3>
+        <div class="seg" id="seg"></div>
+        <div class="legend" id="leg"></div>
+        <h3 style="margin-top:20px">Altas (últimos 14 días)</h3>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="card">
+        <h3>Próximas caducidades</h3>
+        <div id="cad"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Actividad reciente</h3>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <!-- LISTA -->
+  <div id="lista" class="hide">
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" placeholder="Buscar cuenta, cliente o producto…" style="flex:1;min-width:180px">
+        <select id="festado">
+          <option value="">Todos los estados</option>
+          <option>ACTIVA</option><option>PENDIENTE</option><option>SUSPENDIDA</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="tbl">
+          <thead><tr>
+            <th>Cliente / Cuenta</th><th>Producto</th><th>Estado</th>
+            <th>Caduca</th><th class="hide-m">Última señal</th><th style="text-align:right">Acciones</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLERO -->
+  <div id="tablero" class="hide">
+    <div class="kb" id="kb"></div>
+  </div>
+</div>
+
+<script>
+const API = "https://hfznxdsrsleunjrddwir.supabase.co/functions/v1/admin";
+let KEY = localStorage.getItem("lux_admin_key") || "";
+let DATA = { licencias:[], eventos:[] };
+
+const $ = s => document.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e;};
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+const COL = { ACTIVA:"var(--green)", PENDIENTE:"var(--amber)", SUSPENDIDA:"var(--red)", CADUCADA:"var(--mut2)" };
+function toast(m){ const t=el("div","toast",esc(m)); document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+
+function estadoReal(l){
+  const e=(l.estado||"").toUpperCase();
+  if(e==="ACTIVA" && l.caducidad && new Date(l.caducidad+"T23:59:59")<new Date()) return "CADUCADA";
+  return e;
+}
+function diasRest(l){
+  if(!l.caducidad) return null;
+  return Math.ceil((new Date(l.caducidad+"T23:59:59")-new Date())/86400000);
+}
+function fdate(d){ if(!d) return "—"; const x=new Date(d); return x.toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"2-digit"}); }
+function frel(ts){ if(!ts) return "nunca"; const s=(Date.now()-new Date(ts).getTime())/1000;
+  if(s<90) return "ahora"; if(s<3600) return Math.floor(s/60)+" min"; if(s<86400) return Math.floor(s/3600)+" h"; return Math.floor(s/86400)+" d"; }
+
+async function api(params){
+  const r = await fetch(API+"?"+new URLSearchParams(params), { headers:{ "x-admin-key":KEY } });
+  if(r.status===401){ throw new Error("401"); }
+  return r.json();
+}
+
+/* ---------- LOGIN ---------- */
+async function tryLogin(k){
+  KEY=k;
+  const j = await api({action:"list"});
+  if(!j.ok) throw new Error(j.error||"error");
+  localStorage.setItem("lux_admin_key",k);
+  DATA=j; $("#lock").classList.add("hide"); $("#app").classList.remove("hide"); render();
+  startAuto();
+}
+$("#enter").onclick = async ()=>{
+  const k=$("#k").value.trim(); if(!k){ $("#lerr").textContent="Escribe tu clave"; return; }
+  $("#lerr").textContent="Comprobando…";
+  try{ await tryLogin(k); }
+  catch(e){ $("#lerr").textContent = e.message==="401" ? "Clave incorrecta" : "No se pudo conectar"; }
+};
+$("#k").addEventListener("keydown",e=>{ if(e.key==="Enter")$("#enter").click(); });
+$("#logout").onclick=()=>{ localStorage.removeItem("lux_admin_key"); location.reload(); };
+
+/* ---------- LOAD ---------- */
+async function reload(){
+  try{ const j=await api({action:"list"}); if(j.ok){ DATA=j; render(); } }
+  catch(e){ if(e.message==="401"){ localStorage.removeItem("lux_admin_key"); location.reload(); } }
+}
+$("#refresh").onclick=()=>{ $("#refresh").textContent="↻ …"; reload().then(()=>$("#refresh").textContent="↻ Actualizar"); };
+let autoT=null;
+function startAuto(){ clearInterval(autoT); autoT=setInterval(reload,30000); }
+
+/* ---------- ACTIONS ---------- */
+async function act(id, op, dias){
+  if(op==="borrar" && !confirm("¿Borrar esta licencia? No se puede deshacer.")) return;
+  try{
+    const p={action:"set", id, op}; if(dias)p.dias=dias;
+    const j=await api(p);
+    toast(j.ok ? ("✔ "+(j.msg||"hecho")) : ("✘ "+(j.error||"error")));
+    reload();
+  }catch(e){ toast("✘ error de conexión"); }
+}
+window.act=act;
+
+/* ---------- RENDER ---------- */
+function render(){
+  const L=DATA.licencias||[];
+  const cnt={ACTIVA:0,PENDIENTE:0,SUSPENDIDA:0,CADUCADA:0};
+  let pruebas=0, pronto=0;
+  L.forEach(l=>{ const e=estadoReal(l); cnt[e]=(cnt[e]||0)+1;
+    if((l.producto||"").includes("PRUEBA")) pruebas++;
+    const d=diasRest(l); if(e==="ACTIVA" && d!=null && d<=7) pronto++;
+  });
+  // KPIs
+  const kpi=(n,l,c)=>`<div class="kpi"><div class="bar" style="background:${c}"></div><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  $("#kpis").innerHTML =
+    kpi(L.length,"Licencias","var(--blue)")+
+    kpi(cnt.ACTIVA,"Activas","var(--green)")+
+    kpi(pruebas,"Pruebas","var(--amber)")+
+    kpi(cnt.PENDIENTE,"Pendientes","var(--purple)")+
+    kpi(pronto,"Caducan ≤7 días","var(--red)");
+  // updated
+  $("#updated").textContent = "Actualizado "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+" · "+L.length+" licencias";
+  renderSeg(cnt,L.length); renderChart(); renderCad(L); renderFeed(); renderTable(); renderKanban(L,cnt);
+}
+function renderSeg(cnt,total){
+  const order=[["ACTIVA",cnt.ACTIVA],["PENDIENTE",cnt.PENDIENTE],["SUSPENDIDA",cnt.SUSPENDIDA],["CADUCADA",cnt.CADUCADA]];
+  $("#seg").innerHTML = total? order.map(([k,v])=>`<i style="width:${v/total*100}%;background:${COL[k]}"></i>`).join("") : '<i style="width:100%;background:#1a2540"></i>';
+  $("#leg").innerHTML = order.map(([k,v])=>`<span><span class="dot" style="background:${COL[k]}"></span> <b>${v}</b> ${k.toLowerCase()}</span>`).join("");
+}
+function renderChart(){
+  const days=[]; const today=new Date(); today.setHours(0,0,0,0);
+  for(let i=13;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); days.push({d, n:0}); }
+  (DATA.eventos||[]).forEach(e=>{
+    if(!["ALTA","PRUEBA"].includes((e.tipo||"").toUpperCase())) return;
+    const f=new Date(e.fecha); f.setHours(0,0,0,0);
+    const slot=days.find(x=>x.d.getTime()===f.getTime()); if(slot)slot.n++;
+  });
+  const max=Math.max(1,...days.map(x=>x.n));
+  $("#chart").innerHTML = days.map(x=>`<div class="col"><div class="bbar" style="height:${x.n/max*72}px"></div><div class="cl">${x.d.getDate()}</div></div>`).join("");
+}
+function renderCad(L){
+  const act=L.filter(l=>estadoReal(l)==="ACTIVA" && l.caducidad).sort((a,b)=>a.caducidad<b.caducidad?-1:1).slice(0,7);
+  $("#cad").innerHTML = act.length? act.map(l=>{
+    const d=diasRest(l); const c = d<=7?"var(--red)":d<=30?"var(--amber)":"var(--green)";
+    return `<div class="row"><div class="av" style="background:#132033;color:${c}">${esc((l.cliente||l.cuenta||"?").slice(0,2).toUpperCase())}</div>
+      <div><div class="nm">${esc(l.cliente||l.cuenta||"—")}</div><div class="meta">${esc(prodShort(l.producto))} · ${esc(l.cuenta||"")}</div></div>
+      <div class="right"><div class="nm" style="color:${c}">${d} d</div><div class="meta">${fdate(l.caducidad)}</div></div></div>`;
+  }).join("") : '<div class="empty">Sin caducidades próximas</div>';
+}
+const EVIC={ALTA:["🆕","var(--blue)"],PRUEBA:["🧪","var(--amber)"],RENOVACION:["🔄","var(--green)"],SUSPENSION:["⛔","var(--red)"],REACTIVACION:["✅","var(--green)"],BORRADO:["🗑️","var(--mut2)"]};
+function renderFeed(){
+  const ev=(DATA.eventos||[]).slice(0,14);
+  $("#feed").innerHTML = ev.length? ev.map(e=>{
+    const ic=EVIC[(e.tipo||"").toUpperCase()]||["•","var(--mut)"];
+    return `<div class="row"><div class="ic" style="background:#111c30">${ic[0]}</div>
+      <div><div class="nm" style="font-size:13.5px">${esc(tipoTxt(e.tipo))} ${esc(prodShort(e.producto))}</div>
+      <div class="meta">${esc(e.cliente||e.cuenta||"—")}${e.detalle?" · "+esc(e.detalle):""}</div></div>
+      <div class="right meta">${frel(e.fecha)}</div></div>`;
+  }).join("") : '<div class="empty">Aún no hay actividad</div>';
+}
+function tipoTxt(t){ t=(t||"").toUpperCase(); return ({ALTA:"Alta",PRUEBA:"Prueba",RENOVACION:"Renovación",SUSPENSION:"Suspensión",REACTIVACION:"Reactivación",BORRADO:"Borrado"})[t]||t; }
+function prodShort(p){ return (p||"").replace("SNIPER-NT","Sniper").replace("-"," "); }
+
+function estadoPill(e){
+  const map={ACTIVA:["Activa",COL.ACTIVA],PENDIENTE:["Pendiente",COL.PENDIENTE],SUSPENDIDA:["Suspendida",COL.SUSPENDIDA],CADUCADA:["Caducada",COL.CADUCADA]};
+  const m=map[e]||[e,"var(--mut)"];
+  return `<span class="pill" style="color:${m[1]};border-color:${m[1]}44;background:${m[1]}14"><span class="dot" style="background:${m[1]}"></span>${m[0]}</span>`;
+}
+function rowActions(l){
+  const e=estadoReal(l);
+  let b=`<button class="btn sm go" onclick="act('${l.id}','activar',90)">90d</button>
+         <button class="btn sm" onclick="act('${l.id}','activar',180)">180d</button>
+         <button class="btn sm" onclick="act('${l.id}','activar',365)">365d</button>`;
+  if(e==="SUSPENDIDA") b=`<button class="btn sm go" onclick="act('${l.id}','reactivar')">Reactivar</button>`+b;
+  else b+=`<button class="btn sm" onclick="act('${l.id}','suspender')">Suspender</button>`;
+  b+=`<button class="btn sm ghost" onclick="act('${l.id}','borrar')" style="color:var(--red)">✕</button>`;
+  return `<div class="acts">${b}</div>`;
+}
+function renderTable(){
+  const q=($("#q").value||"").toLowerCase(), fe=$("#festado").value;
+  const L=(DATA.licencias||[]).filter(l=>{
+    const hay=((l.cliente||"")+" "+(l.cuenta||"")+" "+(l.producto||"")).toLowerCase().includes(q);
+    const er=estadoReal(l);
+    const okE = !fe || er===fe || (fe==="ACTIVA" && er==="CADUCADA");
+    return hay && okE;
+  });
+  $("#tbody").innerHTML = L.length? L.map(l=>{
+    const e=estadoReal(l), d=diasRest(l);
+    return `<tr>
+      <td><div class="nm">${esc(l.cliente||"—")}</div><div class="meta">${esc(l.cuenta||"sin cuenta")}</div></td>
+      <td>${esc(prodShort(l.producto))}</td>
+      <td>${estadoPill(e)}</td>
+      <td>${l.caducidad?fdate(l.caducidad)+(d!=null?`<div class="meta">${d} d</div>`:""):'<span class="muted">—</span>'}</td>
+      <td class="hide-m meta">${frel(l.ultima_comprobacion)}${l.version?'<div class="meta">v'+esc(l.version)+'</div>':''}</td>
+      <td>${rowActions(l)}</td></tr>`;
+  }).join("") : '<tr><td colspan="6"><div class="empty">Sin resultados</div></td></tr>';
+}
+$("#q").addEventListener("input",renderTable);
+$("#festado").addEventListener("change",renderTable);
+
+function renderKanban(L){
+  const cols=[["PENDIENTE","Pendientes",COL.PENDIENTE],["ACTIVA","Activas",COL.ACTIVA],["SUSPENDIDA","Suspendidas",COL.SUSPENDIDA]];
+  $("#kb").innerHTML = cols.map(([k,t,c])=>{
+    const items=L.filter(l=>{ const e=estadoReal(l); return e===k || (k==="ACTIVA"&&e==="CADUCADA"); });
+    const cards=items.map(l=>{
+      const e=estadoReal(l), d=diasRest(l);
+      return `<div class="kcard"><div style="display:flex;align-items:center;gap:8px">
+        <div class="nm">${esc(l.cliente||l.cuenta||"—")}</div><div class="count">${esc(prodShort(l.producto))}</div></div>
+        <div class="meta" style="margin:5px 0 9px">${esc(l.cuenta||"sin cuenta")}${l.caducidad?" · caduca "+fdate(l.caducidad)+(d!=null?" ("+d+"d)":""):""}</div>
+        ${rowActions(l)}</div>`;
+    }).join("");
+    return `<div class="kcol"><h4><span class="dot" style="background:${c}"></span>${t}<span class="count">${items.length}</span></h4>${cards||'<div class="empty">—</div>'}</div>`;
+  }).join("");
+}
+
+/* ---------- TABS ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+  ["resumen","lista","tablero"].forEach(id=>$("#"+id).classList.toggle("hide", id!==t.dataset.t));
+});
+
+/* ---------- BOOT ---------- */
+(async ()=>{
+  if(KEY){ try{ await tryLogin(KEY); }catch(e){ localStorage.removeItem("lux_admin_key"); } }
+  if(!KEY || $("#app").classList.contains("hide")) $("#k").focus();
+})();
+</script>
+</body>
+</html>

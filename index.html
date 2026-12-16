@@ -338,7 +338,7 @@ function openFicha(id){
   ) : '<div class="fcell fwide muted">Este bot aún no ha enviado datos de la cuenta (o es de NinjaTrader, que no los manda). Aparecerán tras su próxima consulta.</div>';
   $("#ficha").innerHTML = `<div class="fbox">
     <button class="fclose" onclick="cerrarFicha()">✕</button>
-    <h2>${esc(l.cliente||l.cuenta||"—")}</h2>
+    <h2>${esc(l.cliente||l.cuenta||"—")} <button class="btn sm ghost" onclick="renombrar('${l.id}')" style="font-size:12px;padding:3px 9px;vertical-align:middle">✏️ Nombre</button></h2>
     <div class="meta">${estadoPill(e)} · ${esc(prodShort(l.producto))}</div>
     <div class="fgrid">
       ${cell("Cuenta",esc(l.cuenta||"—"))}
@@ -353,7 +353,17 @@ function openFicha(id){
   $("#ficha").classList.remove("hide");
 }
 function cerrarFicha(){ $("#ficha").classList.add("hide"); }
-window.openFicha=openFicha; window.cerrarFicha=cerrarFicha;
+async function renombrar(id){
+  const l=(DATA.licencias||[]).find(x=>x.id===id); if(!l) return;
+  const txt = prompt("Nombre para esta cuenta ("+(l.cuenta||"sin cuenta")+"):", l.cliente||"");
+  if(txt===null) return;
+  try{
+    const j=await api({action:"set", id, op:"nombre", txt:txt.trim()});
+    toast(j.ok ? "✔ nombre guardado" : ("✘ "+(j.error||"error")));
+    cerrarFicha(); reload();
+  }catch(e){ toast("✘ error de conexión"); }
+}
+window.openFicha=openFicha; window.cerrarFicha=cerrarFicha; window.renombrar=renombrar;
 $("#ficha").addEventListener("click", e=>{ if(e.target.id==="ficha") cerrarFicha(); });
 
 function estadoPill(e){
